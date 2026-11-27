@@ -31,6 +31,19 @@
 
 set -euo pipefail
 
+# Hermetic git config: this script's whole contract is "HTTPS to github.com,
+# authenticated by $GH_TOKEN", so it must not inherit the runner's user/system
+# gitconfig. Some CI hosts carry a global
+# `url.git@github.com:.insteadOf=https://github.com/` to route their git over an
+# ssh egress; that host's ssh key is a single-repo deploy key, so any other
+# repo answers "Repository not found". On minici16g that hit the weaver
+# reference clone on all 15 retries and every triage landing there failed for
+# two days (2026-11-25..27, 15 runs). Isolation is per-process — the host
+# config still applies to every other command on the box. Set here rather than
+# in each caller so a new workflow cannot forget it.
+export GIT_CONFIG_GLOBAL=/dev/null
+export GIT_CONFIG_SYSTEM=/dev/null
+
 repo="${1:?usage: bugpatrol-cache-bootstrap.sh <owner/repo>}"
 : "${GH_TOKEN:?GH_TOKEN must be set}"
 
