@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -636,7 +637,13 @@ class RunFixAgentTimeoutTest(unittest.TestCase):
                 invocation=AgentInvocation(
                     provider="deepseek",
                     command=["claude"],
-                    env={"ANTHROPIC_API_KEY": "sk-test"},
+                    env={
+                        "ANTHROPIC_API_KEY": "sk-test",
+                        # Production builds this in (build_fix_agent_invocation);
+                        # spell it out so the assertion below tests the retry's
+                        # env preservation, not whatever the host exports.
+                        "DISABLE_PROMPT_CACHING": "1",
+                    },
                     model="m",
                 ),
                 agent_cwd=root,
@@ -668,10 +675,22 @@ class RunFixAgentTimeoutTest(unittest.TestCase):
                 ),
                 "",
             )
-            with patch(
-                "bugpatrol.fix_runner.subprocess.run",
-                side_effect=[failed, succeeded],
-            ) as run:
+            # _spawn_fix_agent merges os.environ into the subprocess env, so a
+            # host that exports these flags would satisfy the assertions below
+            # from os.environ alone — exactly how this test went green locally
+            # and red on CI. Strip them so only the invocation's env counts.
+            ambient = {
+                key: value
+                for key, value in os.environ.items()
+                if key not in ("DISABLE_PROMPT_CACHING", "CLAUDE_CODE_DISABLE_THINKING")
+            }
+            with (
+                patch.dict(os.environ, ambient, clear=True),
+                patch(
+                    "bugpatrol.fix_runner.subprocess.run",
+                    side_effect=[failed, succeeded],
+                ) as run,
+            ):
                 stats = _run_fix_agent(plan)
 
                 # The failed attempt stays available for diagnosis.
