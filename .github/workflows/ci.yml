@@ -15,5 +15,19 @@ jobs:
           python-version: "3.12"
       - name: Install
         run: python -m pip install -e .
+      # The suite must be invariant to the host env: mocked subprocesses get
+      # {**os.environ, **invocation.env}, so a test can look green only because
+      # the machine exports a key (that is how test_fix_runner's
+      # DISABLE_PROMPT_CACHING assertion was green locally and red here for
+      # 18 days). Run it once with the host's env scrubbed and once with
+      # values a dev box really has; either direction of leak turns red.
       - name: Test
-        run: python -m unittest discover -s tests
+        run: ./scripts/test.sh
+      - name: Test (host-contaminated env)
+        env:
+          DISABLE_PROMPT_CACHING: "1"
+          CLAUDE_CODE_DISABLE_THINKING: "1"
+          http_proxy: http://127.0.0.1:9
+          https_proxy: http://127.0.0.1:9
+          BUGPATROL_RUNNER_NAME: contaminated-runner
+        run: ./scripts/test.sh --inherit-env

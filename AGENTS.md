@@ -25,6 +25,11 @@ called and the result was read back.
 - Live e2e tests must be opt-in via environment variables, run only against the
   sandbox repo/group, and clean up test issues or messages where the platform
   allows it.
+- Run the suite with `./scripts/test.sh`, not bare `python -m unittest`: it
+  scrubs host env keys that mocked subprocesses would otherwise inherit. A test
+  asserting on `run.call_args.kwargs["env"]` must also strip those keys itself
+  (`patch.dict(os.environ, ..., clear=True)`), or it goes green only on the box
+  that exports them — that is exactly how CI sat red 2026-11-10..28.
 
 ## Lark Notifications
 
