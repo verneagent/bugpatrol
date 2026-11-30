@@ -69,13 +69,15 @@ jobs:
           git -C "${{ steps.app-cache.outputs.repo_path }}" config user.email "bugpatrol[bot]@users.noreply.github.com"
 
       # DEEPSEEK_API_KEY: the fix agent edits code (claude/deepseek provider).
+      # Set from BUGPATROL_DEEPSEEK_API_KEY so a repo's own LLM workflows can
+      # keep the plain secret name without colliding (weaver, 2026-11-09).
       # LARK_APP_SECRET: fix progress/PR notifications to the reporting topic.
       - name: Run fix
         shell: bash
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           BUGPATROL_PROJECT_CONFIG: ${{ vars.BUGPATROL_PROJECT_CONFIG }}
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.BUGPATROL_DEEPSEEK_API_KEY }}
           LARK_APP_SECRET: ${{ secrets.LARK_APP_SECRET }}
         run: |
           PY=""

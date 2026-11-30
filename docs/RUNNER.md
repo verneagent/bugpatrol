@@ -20,10 +20,12 @@ Everything else comes from the workflow, not the runner disk:
   (App id + private key in Actions secrets). No private key or `gh` login on the
   box. The token authorizes issue/comment/field writes and the on-demand
   private-branch fetch during branch resolution.
-- **Agent + Lark secrets**: `DEEPSEEK_API_KEY` and the Lark app secret are
-  injected into the step env from Actions secrets; the code reads both from
-  `os.environ`. Keep only machine-specific non-secrets (proxy vars, runner name)
-  in the runner `.env`.
+- **Agent + Lark secrets**: the step env `DEEPSEEK_API_KEY` is injected from the
+  Actions secret **`BUGPATROL_DEEPSEEK_API_KEY`** (namespaced so a repo whose own
+  LLM workflows use the plain `DEEPSEEK_API_KEY` cannot silently repoint triage;
+  see TheCloverLab/weaver, 2026-11-09), plus the Lark app secret. The code reads
+  both from `os.environ`. Keep only machine-specific non-secrets (proxy vars,
+  runner name) in the runner `.env`.
 - **App repo checkout**: a runner-owned, per-runner cache clone bootstrapped by
   `examples/github-actions/bugpatrol-cache-bootstrap.sh` — not a human dev
   checkout. The cache is namespaced by `$RUNNER_NAME`
